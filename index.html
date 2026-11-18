@@ -1127,11 +1127,7 @@ function handleSongsSnapshot(snapshot) {
   if (isInitialLoad && currentPlaylist.length > 0) {
     isInitialLoad = false;
 
-    fetchPastHistory(() => {
-      updatePlaylistByMode();
-      relocateCurrentSong();
-      renderRankingUI();
-    });
+    // 履歴は初期表示では取得せず、trending / analytics / recommend を開いた時に取得する。
 
     if (isYouTubePlayerReady) {
       loadCurrentSong(false);
@@ -1172,18 +1168,7 @@ function startDatabaseSync() {
   tierDefinitionsRef.on('value', handleTierDefinitionsSnapshot, handleDatabaseError);
   songsRef.on('value', handleSongsSnapshot, handleDatabaseError);
 
-  if (historyRefreshTimer) clearInterval(historyRefreshTimer);
-  historyRefreshTimer = setInterval(() => {
-    if (!isOwnerAuthenticated()) return;
-    fetchPastHistory(() => {
-      if (currentMode === 'trending') {
-        updatePlaylistByMode();
-        relocateCurrentSong();
-        renderRankingUI();
-        updateTrendingInfoLabel();
-      }
-    });
-  }, 5 * 60 * 1000);
+  // daily_history は必要になった時に一度だけ取得する。定期的な全件再取得は行わない。
 }
 
 function stopDatabaseSync() {
@@ -1336,12 +1321,32 @@ function findClosestPastSnapshotDate(targetDateStr, availableDatesSorted) {
   return candidates.length > 0 ? candidates[candidates.length - 1] : null;
 }
 
-function fetchPastHistory(callback) {
-  if (!isOwnerAuthenticated()) return;
-  historyRef.once('value', (snapshot) => {
-    allHistoryData = snapshot.val() || {};
-    const availableDates = Object.keys(allHistoryData).sort();
+let isHistoryLoaded = false;
+let isHistoryLoading = false;
+let historyLoadCallbacks = [];
 
+function fetchPastHistory(callback, forceRefresh = false) {
+  if (!isOwnerAuthenticated()) return;
+
+  // 同じページセッション内で取得済みなら、Firebaseには再アクセスしない。
+  if (isHistoryLoaded && !forceRefresh) {
+    if (callback) callback();
+    return;
+  }
+
+  // 取得中に複数の画面遷移が起きても、同じリクエストを共有する。
+  if (callback) historyLoadCallbacks.push(callback);
+  if (isHistoryLoading) return;
+
+  isHistoryLoading = true;
+  historyRef.once('value', (snapshot) => {
+    const value = snapshot.val();
+    // 正常取得できた場合だけキャッシュを更新する。失敗・未取得で既存データを消さない。
+    allHistoryData = value && typeof value === 'object' ? value : {};
+    isHistoryLoaded = true;
+    isHistoryLoading = false;
+
+    const availableDates = Object.keys(allHistoryData).sort();
     const today = new Date();
     const lastTuesday = getPreviousTuesday(today);
     const weekBeforeTuesday = getWeekBeforeTuesday(lastTuesday);
@@ -1353,12 +1358,20 @@ function fetchPastHistory(callback) {
 
     trendEndSnapshot = trendEndDateUsed ? (allHistoryData[trendEndDateUsed]?.songs || null) : null;
     trendStartSnapshot = trendStartDateUsed ? (allHistoryData[trendStartDateUsed]?.songs || null) : null;
-
     pastSnapshotData = trendStartSnapshot;
 
     initAnalyticsDropdowns();
-    if (callback) callback();
-  }, handleDatabaseError);
+
+    const callbacks = historyLoadCallbacks;
+    historyLoadCallbacks = [];
+    callbacks.forEach(fn => {
+      try { fn(); } catch (error) { console.error('History callback error:', error); }
+    });
+  }, (error) => {
+    isHistoryLoading = false;
+    historyLoadCallbacks = [];
+    handleDatabaseError(error);
+  });
 }
 
 function updateTrendingInfoLabel() {
