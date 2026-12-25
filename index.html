@@ -346,6 +346,7 @@
               <div id="edit-genre-checkboxes" style="max-height: 120px; overflow-y: auto; background: #2a2a2a; border: 1px solid #444; padding: 6px; border-radius: 4px; margin-top: 4px; display: flex; flex-direction: column; gap: 4px;"></div>
             </div>
             <div style="margin-top: 4px;">ムード: <input type="text" id="edit-mood-input" placeholder="例: Chill, Happy (カンマ区切り)" style="width: 60%;"></div>
+            <div style="margin-top: 4px;">リリース年: <input type="number" id="edit-year-input" min="1900" max="2100" step="1" placeholder="例: 2019" style="width: 120px;"></div>
             <div style="margin-top: 4px;">世代: <input type="number" id="edit-generation-input" placeholder="例: 1 (数字のみ)" style="width: 60%;"></div>
             <div style="margin-top: 6px;">
               <button onclick="saveSongEdit()">💾 保存</button>
@@ -2519,6 +2520,7 @@ function toggleEditSongForm() {
     document.getElementById('edit-title-input').value = song.title;
     document.getElementById('edit-ytid-input').value = song.youtubeId;
     document.getElementById('edit-mood-input').value = (song.moods && song.moods.length) ? song.moods.join(', ') : '';
+    document.getElementById('edit-year-input').value = (song.year !== null && song.year !== undefined && !isNaN(song.year)) ? song.year : '';
     buildGenreCheckboxesHTML('edit-genre-checkboxes', song.genres || []);
     document.getElementById('edit-generation-input').value = (song.generation !== null && song.generation !== undefined && !isNaN(song.generation)) ? song.generation : '';
     form.style.display = 'block';
@@ -2541,8 +2543,13 @@ function saveSongEdit() {
   const rawGen = document.getElementById('edit-generation-input').value.trim();
   const rawMood = document.getElementById('edit-mood-input').value.trim();
   const newMoods = rawMood ? rawMood.split(',').map(m => m.trim()).filter(Boolean) : [];
+  const rawYear = document.getElementById('edit-year-input').value.trim();
+  const newYear = rawYear ? Number(rawYear) : null;
 
   if (!newTitle || !newYtidInput) return showToast('曲名と動画URLを入力してください');
+  if (newYear !== null && (!Number.isInteger(newYear) || newYear < 1900 || newYear > 2100)) {
+    return showToast('リリース年は1900〜2100の整数で入力してください');
+  }
 
   if (newYtidInput.includes('v=')) newYtidInput = newYtidInput.split('v=')[1].split('&')[0];
   else if (newYtidInput.includes('youtu.be/')) newYtidInput = newYtidInput.split('youtu.be/')[1].split('?')[0];
@@ -2558,19 +2565,26 @@ function saveSongEdit() {
   song.title = newTitle;
   song.youtubeId = newYtidInput;
   song.genres = newGenres;
+  song.moods = newMoods;
   song.generation = newGen;
+  song.year = newYear;
 
-  db.ref(`music_chart/songs/${song.id}`).update({ 
-    title: song.title, 
+  db.ref(`music_chart/songs/${song.id}`).update({
+    title: song.title,
     youtubeId: song.youtubeId,
     genres: song.genres,
-    generation: song.generation
-  }).catch(handleDatabaseError);
-
-  document.getElementById('edit-song-form').style.display = 'none';
-  updateTrackInfoDisplay();
-  loadCurrentSong(false);
-  showToast('保存しました');
+    moods: song.moods,
+    generation: song.generation,
+    year: song.year
+  }).then(() => {
+    document.getElementById('edit-song-form').style.display = 'none';
+    updateTrackInfoDisplay();
+    loadCurrentSong(false);
+    showToast('保存しました');
+  }).catch(error => {
+    handleDatabaseError(error);
+    showToast('保存に失敗しました。通信状態を確認してください');
+  });
 }
 
 function onPlayerStateChange(event) {
