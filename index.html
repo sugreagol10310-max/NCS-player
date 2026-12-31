@@ -283,7 +283,7 @@
 
 <div id="app-shell" class="container">
   <div id="account-bar"><span id="account-label"></span><button type="button" onclick="logoutOwner()">ログアウト</button></div>
-  <h1>🎵 EDM Music Player & Ranking Chart <span id="sync-indicator"></span><span id="stamina-display" style="margin-left: 15px; font-size: 16px; color: #00ffcc;"></span></h1>
+  <h1>🎵 EDM Music Player & Ranking Chart <span id="sync-indicator"></span></h1>
 
   <div class="card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
     <div>
@@ -763,76 +763,6 @@ function showToast(message) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
 }
 
-let staminaSeconds = 30 * 60;
-let lastStaminaCheckTime = Date.now();
-
-let holidays = {};
-fetch('https://holidays-jp.github.io/api/v1/date.json')
-  .then(res => res.json())
-  .then(data => { holidays = data; })
-  .catch(err => console.error("祝日データの取得に失敗しました", err));
-
-function isStaminaRestrictedTime() {
-  const now = new Date();
-  const day = now.getDay();
-  if (day === 0 || day === 6) return false;
-  
-  const yyyy = now.getFullYear();
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const dd = String(now.getDate()).padStart(2, '0');
-  const dateStr = `${yyyy}-${mm}-${dd}`;
-  if (holidays[dateStr]) return false;
-
-  const hours = now.getHours();
-  const minutes = now.getMinutes();
-  const seconds = now.getSeconds();
-  
-  if (hours >= 21 || hours < 4) return true;
-  if (hours >= 5 && hours < 16) return true;
-  if (hours >= 17 && hours < 20) return true;
-  if ((hours === 4 || hours === 16 || hours === 20) && minutes === 0 && seconds === 0) return true;
-  return false;
-}
-
-function loadStaminaState() {
-  const savedSec = localStorage.getItem('ncs_stamina_sec');
-  const savedTime = localStorage.getItem('ncs_stamina_time');
-  if (savedSec !== null) staminaSeconds = parseFloat(savedSec);
-  if (savedTime !== null) lastStaminaCheckTime = parseInt(savedTime, 10);
-  updateStamina();
-}
-
-function saveStaminaState() {
-  localStorage.setItem('ncs_stamina_sec', staminaSeconds);
-  localStorage.setItem('ncs_stamina_time', lastStaminaCheckTime);
-}
-
-function updateStamina() {
-  const now = Date.now();
-  const elapsedMs = now - lastStaminaCheckTime;
-  const intervalMs = 30 * 60 * 1000;
-  if (elapsedMs >= intervalMs) {
-    const intervals = Math.floor(elapsedMs / intervalMs);
-    staminaSeconds = Math.min(30 * 60, staminaSeconds + intervals * 5 * 60);
-    lastStaminaCheckTime += intervals * intervalMs;
-    saveStaminaState();
-  }
-  renderStaminaUI();
-}
-
-function renderStaminaUI() {
-  const el = document.getElementById('stamina-display');
-  if (!el) return;
-  const mins = Math.floor(staminaSeconds / 60);
-  const secs = Math.floor(staminaSeconds % 60);
-  const timeStr = `${mins}分${secs < 10 ? '0' : ''}${secs}秒`;
-  const isRestricted = isStaminaRestrictedTime();
-  el.innerHTML = `⚡ スタミナ: ${timeStr} ${isRestricted ? '<span style="font-size:12px; color:#ffaa00;">(制限中)</span>' : '<span style="font-size:12px; color:#888;">(制限外)</span>'}`;
-}
-
-loadStaminaState();
-setInterval(updateStamina, 1000);
-
 // --------------------------------------------------
 // 📚 勉強モードの状態管理
 // --------------------------------------------------
@@ -1017,9 +947,6 @@ function renderTierSettingsUI() {
 
 function saveTierSettings() {
   if (!isOwnerAuthenticated()) return showToast('ログインが必要です');
-  if (isStaminaRestrictedTime() && staminaSeconds <= 0) {
-    return showToast('スタミナがないためTier設定の変更ができません');
-  }
 
   const updated = TIER_DEFINITIONS.map((t, idx) => {
     if (idx === TIER_DEFINITIONS.length - 1) {
@@ -2251,11 +2178,6 @@ function computeAndRenderRecommendations() {
 
 function setMode(mode, e) {
 
-  if (isStaminaRestrictedTime() && mode !== 'all' && mode !== 'customShuffle' && mode !== 'albums') {
-    showToast('スタミナ制限時間帯（祝日を除く平日0:00〜21:00）は全曲リスト・カスタムシャッフル・アルバム以外のタブを開けません');
-    return;
-  }
-
   document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
   if (e && e.target) e.target.classList.add('active');
   currentMode = mode;
@@ -2398,9 +2320,6 @@ function importCSVData() {
 
 function swapSongOrder(songId, direction, e) {
   if (e) e.stopPropagation();
-  if (isStaminaRestrictedTime() && staminaSeconds <= 0) {
-    return showToast('スタミナがないため順位の編集ができません');
-  }
   const idx = songs.findIndex(s => s.id === songId);
   if (idx === -1) return;
   const newIdx = idx + direction;
@@ -2412,9 +2331,6 @@ function swapSongOrder(songId, direction, e) {
 }
 
 function moveCurrentSongToRank() {
-  if (isStaminaRestrictedTime() && staminaSeconds <= 0) {
-    return showToast('スタミナがないため順位の編集ができません');
-  }
   if (currentPlaylist.length === 0) return;
   const targetInput = document.getElementById('input-direct-rank');
   let targetRank = parseInt(targetInput.value);
@@ -2436,9 +2352,6 @@ function moveCurrentSongToRank() {
 }
 
 function moveCurrentSongStep(step) {
-  if (isStaminaRestrictedTime() && staminaSeconds <= 0) {
-    return showToast('スタミナがないため順位の編集ができません');
-  }
   if (currentPlaylist.length === 0) return;
   const song = currentPlaylist[currentIndex];
   const oldIndex = songs.findIndex(s => s.id === song.id);
@@ -2508,9 +2421,6 @@ function updateTrackInfoDisplay() {
 }
 
 function toggleEditSongForm() {
-  if (isStaminaRestrictedTime() && staminaSeconds <= 0) {
-    return showToast('スタミナがないため編集ができません');
-  }
   const form = document.getElementById('edit-song-form');
   if (!form) return;
   const song = currentPlaylist[currentIndex];
@@ -2531,9 +2441,6 @@ function toggleEditSongForm() {
 
 function saveSongEdit() {
   if (!isOwnerAuthenticated()) return showToast('ログインが必要です');
-  if (isStaminaRestrictedTime() && staminaSeconds <= 0) {
-    return showToast('スタミナがないため編集ができません');
-  }
   const song = currentPlaylist[currentIndex];
   if (!song) return;
 
@@ -2613,10 +2520,6 @@ function togglePlayPause() {
   if (player.getPlayerState() === YT.PlayerState.PLAYING) {
     player.pauseVideo();
   } else {
-    if (isStaminaRestrictedTime() && staminaSeconds <= 0) {
-      showToast('スタミナがないため曲を再生できません');
-      return;
-    }
     player.playVideo();
   }
 }
@@ -2630,14 +2533,6 @@ function startListeningTimer() {
     if (!player || !player.getDuration || !activeListeningSong) return;
     const duration = player.getDuration();
     if (duration <= 0) return;
-
-    if (isStaminaRestrictedTime()) {
-      if (staminaSeconds > 0) {
-        staminaSeconds = Math.max(0, staminaSeconds - 1);
-        saveStaminaState();
-        renderStaminaUI();
-      }
-    }
 
     const song = activeListeningSong;
 
@@ -2894,14 +2789,6 @@ function loadCurrentSong(shouldPlay = true) {
   const bar = document.getElementById('seek-bar');
   if (bar) bar.value = 0;
 
-  if (shouldPlay && isStaminaRestrictedTime() && staminaSeconds <= 0) {
-    showToast('スタミナがないため曲を再生できません');
-    if (player && typeof player.cueVideoById === 'function') {
-      player.cueVideoById(song.youtubeId);
-    }
-    return;
-  }
-
   if (player && typeof player.loadVideoById === 'function') {
     try {
       if (shouldPlay) player.loadVideoById(song.youtubeId);
@@ -2986,9 +2873,6 @@ document.addEventListener('keydown', (e) => {
 
 function addNewSong() {
   if (!isOwnerAuthenticated()) return showToast('ログインが必要です');
-  if (isStaminaRestrictedTime() && staminaSeconds <= 0) {
-    return showToast('スタミナがないため新規曲の追加ができません');
-  }
 
   const titleInput = document.getElementById('input-title');
   let ytidInput = document.getElementById('input-ytid').value.trim();
