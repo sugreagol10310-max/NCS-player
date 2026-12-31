@@ -195,19 +195,6 @@
       font-size: 11px;
       display: inline-block;
     }
-    .team-badge {
-      display: inline-block;
-      padding: 1px 6px;
-      border-radius: 3px;
-      font-size: 11px;
-      font-weight: bold;
-      line-height: 1.5;
-      white-space: nowrap;
-    }
-    .team-yellow { background: #f5d547; color: #222; }
-    .team-blue { background: #347fd5; color: #fff; }
-    .team-other { background: #777; color: #fff; }
-    .team-unassigned { background: #444; color: #bbb; }
 
     .rank-right-group {
       display: flex;
@@ -311,7 +298,6 @@
       <button class="mode-btn" onclick="setMode('recommend', event)">🎯 おすすめ</button>
       <button class="mode-btn" onclick="setMode('analytics', event)">📊 アナリティクス</button>
       <button class="mode-btn" onclick="setMode('albums', event)">💿 アルバム</button>
-      <button class="mode-btn" onclick="setMode('teamBattle', event)">🏁 三色対抗</button>
     </div>
     <div>
       <label style="font-size: 14px; cursor: pointer; color: #ffaa00; font-weight: bold; background: #2a2a2a; padding: 6px 10px; border-radius: 4px; display: inline-flex; align-items: center; gap: 6px;">
@@ -343,7 +329,6 @@
               <div style="margin-top: 2px;">ジャンル: <span id="display-genre">-</span></div>
               <div style="margin-top: 2px;">ムード: <span id="display-mood">-</span></div>
               <div style="margin-top: 2px;">世代: <span id="display-generation" class="rank-generation-tag">-</span></div>
-              <div style="margin-top: 2px;">チーム: <span id="display-team">未設定</span></div>
               <div style="margin-top: 4px;">
                 再生数: <span id="display-plays">0</span>回 | 
                 総再生時間: <span id="display-total-time">0分</span> | 
@@ -363,14 +348,6 @@
             <div style="margin-top: 4px;">ムード: <input type="text" id="edit-mood-input" placeholder="例: Chill, Happy (カンマ区切り)" style="width: 60%;"></div>
             <div style="margin-top: 4px;">リリース年: <input type="number" id="edit-year-input" min="1900" max="2100" step="1" placeholder="例: 2019" style="width: 120px;"></div>
             <div style="margin-top: 4px;">世代: <input type="number" id="edit-generation-input" placeholder="例: 1 (数字のみ)" style="width: 60%;"></div>
-            <div style="margin-top: 4px;">チーム:
-              <select id="edit-team-select" style="min-width: 180px;">
-                <option value="">未設定</option>
-                <option value="yellow">🟡 黄色チーム</option>
-                <option value="blue">🔵 青色チーム</option>
-                <option value="other">⚪ その他チーム</option>
-              </select>
-            </div>
             <div style="margin-top: 6px;">
               <button onclick="saveSongEdit()">💾 保存</button>
               <button onclick="toggleEditSongForm()">キャンセル</button>
@@ -589,15 +566,6 @@
     <p style="font-size: 12px; color: #888;">※ リストから曲を外す場合は、右側のリストの「外す」ボタンを押してください。</p>
   </div>
 
-  <div id="team-battle-container" class="card" style="display: none;">
-    <h2 style="margin-top: 0;">🏁 三色対抗モード</h2>
-    <p style="font-size: 13px; color: #bbb; line-height: 1.6;">
-      各曲の編集画面でチームを手動設定してください。チーム内の曲順はシャッフルされ、黄色 → 青色 → その他の順に1曲ずつ再生します。チーム未設定の曲はこのモードでは再生されません。
-    </p>
-    <div id="team-battle-summary" style="display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0;"></div>
-    <div id="team-battle-status" style="font-size: 12px; color: #aaa;"></div>
-  </div>
-
   <div class="card">
     <h3>🏆 Tier基準設定（何位以下）</h3>
     <p style="font-size: 12px; color: #888;">
@@ -617,14 +585,6 @@
     </div>
     <input type="text" id="input-mood" placeholder="ムード (カンマ区切り、空欄可)" style="display:none;">
     <input type="number" id="input-generation" placeholder="世代 (数字、空欄可)">
-    <label style="font-size: 13px; color: #aaa; margin-left: 4px;">チーム:
-      <select id="input-team-select">
-        <option value="">未設定</option>
-        <option value="yellow">🟡 黄色チーム</option>
-        <option value="blue">🔵 青色チーム</option>
-        <option value="other">⚪ その他チーム</option>
-      </select>
-    </label>
     <input type="number" id="input-year" placeholder="リリース年 (例: 2024)" value="2024">
     <button onclick="addNewSong()">追加</button>
 
@@ -864,32 +824,6 @@ function rankToTierCode(rank) {
   return "K";
 }
 
-const TEAM_DEFINITIONS = {
-  yellow: { label: '🟡 黄色チーム', badge: '黄色', className: 'team-yellow' },
-  blue: { label: '🔵 青色チーム', badge: '青色', className: 'team-blue' },
-  other: { label: '⚪ その他チーム', badge: 'その他', className: 'team-other' }
-};
-const TEAM_BATTLE_ORDER = ['yellow', 'blue', 'other'];
-
-function getTeamLabel(team) {
-  return TEAM_DEFINITIONS[team]?.label || '未設定';
-}
-
-function getTeamBadgeHTML(team) {
-  const def = TEAM_DEFINITIONS[team];
-  if (!def) return '<span class="team-badge team-unassigned">未設定</span>';
-  return `<span class="team-badge ${def.className}">${def.badge}</span>`;
-}
-
-function shuffleArrayCopy(items) {
-  const result = [...items];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-}
-
 const firebaseConfig = {
   apiKey: "AIzaSyCNrw2H5gjO7Ai_eOJxuwe6UzeG06l_MFQ",
   authDomain: "ncs-music-e2d05.firebaseapp.com",
@@ -960,6 +894,7 @@ function handleAlbumsSnapshot(snapshot) {
       id: key,
       title: data[key].title || '',
       gadget: data[key].gadget || '',
+      team: data[key].team || '',
       songIds: Array.isArray(data[key].songIds) ? data[key].songIds : [],
       playCount: data[key].playCount || 0,
       totalWatchTime: data[key].totalWatchTime || 0
@@ -1099,7 +1034,6 @@ function handleSongsSnapshot(snapshot) {
         genres: songGenres,
         moods: songMoods,
         generation: s.generation !== undefined && s.generation !== null ? parseInt(s.generation) : null,
-        team: TEAM_BATTLE_ORDER.includes(s.team) ? s.team : null,
         order: s.order !== undefined ? s.order : idx
       };
     });
@@ -1276,6 +1210,7 @@ function saveDailySnapshot(dateStr) {
   albums.forEach(album => {
     snapshotData.albums[album.id] = {
       title: album.title,
+      team: album.team || '',
       playCount: album.playCount || 0,
       totalWatchTime: album.totalWatchTime || 0
     };
@@ -1820,75 +1755,10 @@ function exportTrendCSV() {
   downloadCSV(csvContent, `trend_${metric}_${startDate}_to_${endDate}.csv`);
 }
 
-function buildTeamBattlePlaylist(forceReshuffle = false) {
-  // Firebaseの定期更新では再シャッフルせず、現在の並びを保ったまま曲データだけ同期する。
-  if (!forceReshuffle && currentPlaylist.length > 0) {
-    currentPlaylist = currentPlaylist
-      .map(oldSong => songs.find(song => song.id === oldSong.id))
-      .filter(song => song && TEAM_BATTLE_ORDER.includes(song.team));
-    renderTeamBattleInfo();
-    return;
-  }
-
-  const queues = {};
-  TEAM_BATTLE_ORDER.forEach(team => {
-    queues[team] = shuffleArrayCopy(songs.filter(song => song.team === team));
-  });
-
-  // 曲が尽きたチームは順番から外し、残っているチーム同士の交互再生を続ける。
-  const activeTeams = TEAM_BATTLE_ORDER.filter(team => queues[team].length > 0);
-  const playlist = [];
-  let teamIndex = 0;
-
-  while (activeTeams.length > 0) {
-    if (teamIndex >= activeTeams.length) teamIndex = 0;
-    const team = activeTeams[teamIndex];
-    playlist.push(queues[team].shift());
-
-    if (queues[team].length === 0) {
-      activeTeams.splice(teamIndex, 1);
-    } else {
-      teamIndex = (teamIndex + 1) % activeTeams.length;
-    }
-  }
-
-  currentPlaylist = playlist;
-  renderTeamBattleInfo();
-}
-
-function renderTeamBattleInfo() {
-  const summary = document.getElementById('team-battle-summary');
-  const status = document.getElementById('team-battle-status');
-  if (!summary || !status) return;
-
-  const counts = {
-    yellow: songs.filter(song => song.team === 'yellow').length,
-    blue: songs.filter(song => song.team === 'blue').length,
-    other: songs.filter(song => song.team === 'other').length
-  };
-  const unassigned = songs.length - counts.yellow - counts.blue - counts.other;
-
-  summary.innerHTML = `
-    <span class="team-badge team-yellow">🟡 黄色 ${counts.yellow}曲</span>
-    <span class="team-badge team-blue">🔵 青色 ${counts.blue}曲</span>
-    <span class="team-badge team-other">⚪ その他 ${counts.other}曲</span>
-    <span class="team-badge team-unassigned">未設定 ${unassigned}曲</span>
-  `;
-
-  if (currentMode === 'teamBattle') {
-    status.textContent = currentPlaylist.length > 0
-      ? `対抗戦リスト: ${currentPlaylist.length}曲${currentPlaylist[currentIndex] ? ` ／ 現在の再生チーム: ${getTeamLabel(currentPlaylist[currentIndex].team)}` : ''}`
-      : '再生できる曲がありません。各曲の「編集」からチームを設定してください。';
-  } else {
-    status.textContent = '各曲の「編集」からチームを割り当てると、三色対抗モードで再生できます。';
-  }
-}
-
 function updatePlaylistByMode(forceReshuffle = false) {
   const analyticsContainer = document.getElementById('analytics-container');
   const recommendContainer = document.getElementById('recommend-container');
   const customShuffleContainer = document.getElementById('custom-shuffle-container');
-  const teamBattleContainer = document.getElementById('team-battle-container');
   const albumsContainer = document.getElementById('albums-container');
   const rankList = document.getElementById('rank-list');
   const searchBox = document.getElementById('rank-search');
@@ -1897,7 +1767,6 @@ function updatePlaylistByMode(forceReshuffle = false) {
   if (analyticsContainer) analyticsContainer.style.display = (currentMode === 'analytics') ? 'block' : 'none';
   if (recommendContainer) recommendContainer.style.display = (currentMode === 'recommend') ? 'block' : 'none';
   if (customShuffleContainer) customShuffleContainer.style.display = (currentMode === 'customShuffle') ? 'block' : 'none';
-  if (teamBattleContainer) teamBattleContainer.style.display = (currentMode === 'teamBattle') ? 'block' : 'none';
   if (albumsContainer) albumsContainer.style.display = (currentMode === 'albums') ? 'block' : 'none';
   if (rankList) rankList.style.display = (currentMode === 'analytics' || currentMode === 'recommend' || currentMode === 'albums') ? 'none' : 'block';
   if (searchBox) searchBox.style.display = (currentMode === 'analytics' || currentMode === 'recommend' || currentMode === 'albums') ? 'none' : 'block';
@@ -1943,8 +1812,6 @@ function updatePlaylistByMode(forceReshuffle = false) {
         currentPlaylist = currentPlaylist.map(cs => songs.find(s => s.id === cs.id)).filter(Boolean);
       }
     }
-  } else if (currentMode === 'teamBattle') {
-    buildTeamBattlePlaylist(forceReshuffle);
   } else if (currentMode === 'playCount') {
     currentPlaylist = [...songs].sort((a, b) => b.playCount - a.playCount);
   } else if (currentMode === 'watchTime') {
@@ -1970,10 +1837,27 @@ function renderAlbumsUI() {
   const container = document.getElementById('albums-container');
   if (!container) return;
 
+  const teamAlbums = {
+    yellow: albums.filter(a => a.team === 'yellow'),
+    blue: albums.filter(a => a.team === 'blue'),
+    other: albums.filter(a => a.team === 'other')
+  };
+  const teamNames = { yellow: '🟡 黄色チーム', blue: '🔵 青色チーム', other: '⚪ その他チーム' };
+  const teamCounts = Object.fromEntries(Object.entries(teamAlbums).map(([k, list]) => [k, list.reduce((n, a) => n + (a.songIds || []).length, 0)]));
   let html = `
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap:wrap; gap:8px;">
       <h2 style="margin: 0;">💿 アルバム一覧</h2>
       <button onclick="openAlbumEditor()" style="background-color: #00ffcc; color: #000; font-weight: bold;">＋ 新アルバム作成</button>
+    </div>
+    <div style="background:#20252b; border:1px solid #46515c; border-radius:8px; padding:12px; margin-bottom:18px;">
+      <h3 style="margin:0 0 8px; color:#fff;">🏁 三色対抗再生</h3>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <span style="color:#f4c542;">🟡 黄色：${teamCounts.yellow}曲</span>
+        <span style="color:#58a6ff;">🔵 青色：${teamCounts.blue}曲</span>
+        <span style="color:#ddd;">⚪ その他：${teamCounts.other}曲</span>
+      </div>
+      <p style="margin:0 0 10px; color:#aaa; font-size:12px;">各チームに設定したアルバムの収録順を保ち、黄色→青色→その他の順に1曲ずつ再生します。同じチームに複数アルバムがある場合は、アルバム一覧の順につなげます。</p>
+      <button onclick="playThreeTeamAlbums()" style="background:#ffcc33; color:#111; font-weight:bold;">▶ 三色対抗を開始</button>
     </div>
   `;
 
@@ -1990,6 +1874,7 @@ function renderAlbumsUI() {
           <img src="${gadgetImg}" style="width: 80px; height: 60px; object-fit: cover; border-radius: 4px; background: #000; flex-shrink: 0;" alt="">
           <div style="flex-grow: 1; min-width: 0;">
             <div style="font-weight: bold; font-size: 16px; color: #00ffcc; display: flex; align-items: center; gap: 8px;">
+              ${album.team ? `<span style="font-size:11px; padding:2px 6px; border-radius:4px; background:${album.team === 'yellow' ? '#6b5515' : album.team === 'blue' ? '#174a78' : '#555'}; color:#fff;">${teamNames[album.team] || ''}</span>` : ''}
               ${album.title}
               <span style="font-size: 12px; color: #888; font-weight: normal;">(再生回数: <strong style="color:#fff;">${album.playCount || 0}回</strong> / 視聴時間: <strong style="color:#fff;">${Math.round((album.totalWatchTime || 0) / 60)}分</strong>)</span>
             </div>
@@ -2018,12 +1903,13 @@ function openAlbumEditor(albumId = null) {
   const album = albumId ? albums.find(a => a.id === albumId) : null;
   const title = album ? album.title : '';
   const gadget = album ? album.gadget : '';
+  const team = album ? (album.team || '') : '';
   currentEditingSongIds = album ? [...album.songIds] : [];
 
-  renderAlbumEditorUI(title, gadget);
+  renderAlbumEditorUI(title, gadget, team);
 }
 
-function renderAlbumEditorUI(title, gadget) {
+function renderAlbumEditorUI(title, gadget, team = '') {
   const container = document.getElementById('albums-container');
   if (!container) return;
 
@@ -2037,6 +1923,16 @@ function renderAlbumEditorUI(title, gadget) {
       <div style="margin-bottom: 10px;">
         <label style="font-size: 12px; color: #aaa;">ガジェット (画像URL / サムネイル):</label><br>
         <input type="text" id="album-edit-gadget" value="${gadget}" placeholder="例: https://example.com/image.jpg（空欄時は最初の曲画像）" style="width: 100%; box-sizing: border-box;">
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label style="font-size: 12px; color: #aaa;">🏁 三色対抗チーム（このアルバム単位で設定）:</label><br>
+        <select id="album-edit-team" style="width:100%; box-sizing:border-box; padding:8px; background:#333; color:#fff; border:1px solid #555; border-radius:4px;">
+          <option value="" ${team === '' ? 'selected' : ''}>対抗戦に参加しない</option>
+          <option value="yellow" ${team === 'yellow' ? 'selected' : ''}>🟡 黄色チーム</option>
+          <option value="blue" ${team === 'blue' ? 'selected' : ''}>🔵 青色チーム</option>
+          <option value="other" ${team === 'other' ? 'selected' : ''}>⚪ その他チーム</option>
+        </select>
+        <div style="font-size:11px; color:#888; margin-top:4px;">チーム分けは曲単位ではなく、このアルバム全体に設定されます。</div>
       </div>
       
       <div style="margin-bottom: 15px; background: #1a1a1a; padding: 10px; border-radius: 4px;">
@@ -2159,12 +2055,14 @@ function saveAlbum() {
   if (!isOwnerAuthenticated()) return showToast('ログインが必要です');
   const title = document.getElementById('album-edit-title').value.trim();
   const gadget = document.getElementById('album-edit-gadget').value.trim();
+  const team = document.getElementById('album-edit-team').value;
   if (!title) return showToast('アルバム名を入力してください');
 
   const albumId = editingAlbumId || Date.now().toString();
   const albumData = {
     title,
     gadget,
+    team,
     songIds: currentEditingSongIds,
     playCount: editingAlbumId ? (albums.find(a => a.id === editingAlbumId)?.playCount || 0) : 0,
     totalWatchTime: editingAlbumId ? (albums.find(a => a.id === editingAlbumId)?.totalWatchTime || 0) : 0
@@ -2212,6 +2110,40 @@ function playAlbum(albumId) {
   loadCurrentSong(true);
   showToast(`💿 アルバム「${album.title}」の再生を開始します`);
   updateTrackInfoDisplay();
+}
+
+
+// 🏁 三色対抗：チームに設定されたアルバムを順番にインターリーブして再生
+function playThreeTeamAlbums() {
+  const teamOrder = ['yellow', 'blue', 'other'];
+  const teamPlaylists = teamOrder.map(team => albums
+    .filter(album => album.team === team)
+    .flatMap(album => (album.songIds || []).map(id => songs.find(song => song.id === id)).filter(Boolean))
+  );
+  if (teamPlaylists.every(list => list.length === 0)) {
+    return showToast('三色対抗に参加するアルバムがありません。アルバム編集からチームを設定してください');
+  }
+
+  const playlist = [];
+  const positions = [0, 0, 0];
+  let added = true;
+  while (added) {
+    added = false;
+    for (let i = 0; i < teamPlaylists.length; i++) {
+      if (positions[i] < teamPlaylists[i].length) {
+        playlist.push(teamPlaylists[i][positions[i]++]);
+        added = true;
+      }
+    }
+  }
+
+  if (!playlist.length) return showToast('再生できる曲がありません');
+  activeAlbumId = null;
+  currentPlaylist = playlist;
+  currentIndex = 0;
+  loadCurrentSong(true);
+  updateTrackInfoDisplay();
+  showToast(`🏁 三色対抗を開始！ 全${playlist.length}曲を黄色→青色→その他の順で再生します`);
 }
 
 function computeAndRenderRecommendations() {
@@ -2318,10 +2250,7 @@ function setMode(mode, e) {
   currentMode = mode;
 
   const reshuffleBtn = document.getElementById('reshuffle-btn');
-  if (reshuffleBtn) {
-    reshuffleBtn.style.display = (mode === 'customShuffle' || mode === 'all' || mode === 'teamBattle') ? 'inline-block' : 'none';
-    reshuffleBtn.innerText = mode === 'teamBattle' ? '🔀 チーム順を再シャッフル' : '🔀 シャッフルし直す';
-  }
+  if (reshuffleBtn) reshuffleBtn.style.display = (mode === 'customShuffle' || mode === 'all') ? 'inline-block' : 'none';
 
   const dateRangeContainer = document.getElementById('date-range-container');
   const analyticsContainer = document.getElementById('analytics-container');
@@ -2330,7 +2259,6 @@ function setMode(mode, e) {
   const moodTopContainer   = document.getElementById('mood-top-container');
   const generationTopContainer = document.getElementById('generation-top-container');
   const customShuffleContainer = document.getElementById('custom-shuffle-container');
-  const teamBattleContainer = document.getElementById('team-battle-container');
   const albumsContainer = document.getElementById('albums-container');
 
   if (dateRangeContainer) dateRangeContainer.style.display = (mode === 'trending') ? 'block' : 'none';
@@ -2340,7 +2268,6 @@ function setMode(mode, e) {
   if (moodTopContainer)   moodTopContainer.style.display   = (mode === 'moodTop')   ? 'block' : 'none';
   if (generationTopContainer) generationTopContainer.style.display = (mode === 'generationTop') ? 'block' : 'none';
   if (customShuffleContainer) customShuffleContainer.style.display = (mode === 'customShuffle') ? 'block' : 'none';
-  if (teamBattleContainer) teamBattleContainer.style.display = (mode === 'teamBattle') ? 'block' : 'none';
   if (albumsContainer) albumsContainer.style.display = (mode === 'albums') ? 'block' : 'none';
 
   const listEl = document.getElementById('rank-list');
@@ -2361,8 +2288,6 @@ function setMode(mode, e) {
     } else if (mode === 'customShuffle') {
       populateCustomShuffleOptions();
       updatePlaylistByMode(false);
-    } else if (mode === 'teamBattle') {
-      updatePlaylistByMode(true);
     } else if (mode === 'albums') {
       renderAlbumsUI();
     } else {
@@ -2373,16 +2298,6 @@ function setMode(mode, e) {
     if (mode === 'recommend') computeAndRenderRecommendations();
 
     relocateCurrentSong();
-    if (mode === 'teamBattle') {
-      if (currentPlaylist.length > 0) {
-        const existingSongIndex = currentPlaylist.findIndex(song => song.id === currentSongId);
-        currentIndex = existingSongIndex >= 0 ? existingSongIndex : 0;
-        const wasPlaying = !!(player && player.getPlayerState && typeof YT !== 'undefined' && player.getPlayerState() === YT.PlayerState.PLAYING);
-        loadCurrentSong(wasPlaying);
-      } else if (player && typeof player.stopVideo === 'function') {
-        player.stopVideo();
-      }
-    }
     renderRankingUI();
     updateTrackInfoDisplay();
     updateTrendingInfoLabel();
@@ -2519,17 +2434,10 @@ function moveCurrentSongStep(step) {
 function updateTrackInfoDisplay() {
   if (currentPlaylist.length === 0) {
     document.getElementById('display-title').innerText = "データがありません";
-    const displayTeam = document.getElementById('display-team');
-    if (displayTeam) displayTeam.innerHTML = getTeamBadgeHTML(null);
-    if (currentMode === 'teamBattle' && player && typeof player.stopVideo === 'function') {
-      player.stopVideo();
-    }
-    renderTeamBattleInfo();
     return;
   }
   const song = currentPlaylist[currentIndex];
   if (song) {
-    renderTeamBattleInfo();
     document.getElementById('display-title').innerText = song.title;
     
     const genreSpan = document.getElementById('display-genre');
@@ -2551,8 +2459,6 @@ function updateTrackInfoDisplay() {
     }
 
     document.getElementById('display-generation').innerText = (song.generation !== null && song.generation !== undefined && !isNaN(song.generation)) ? `第${song.generation}世代` : '-';
-    const displayTeam = document.getElementById('display-team');
-    if (displayTeam) displayTeam.innerHTML = getTeamBadgeHTML(song.team);
 
     document.getElementById('display-thumb').src = `https://i.ytimg.com/vi/${song.youtubeId}/mqdefault.jpg`;
     document.getElementById('display-plays').innerText = song.playCount;
@@ -2594,7 +2500,6 @@ function toggleEditSongForm() {
     document.getElementById('edit-year-input').value = (song.year !== null && song.year !== undefined && !isNaN(song.year)) ? song.year : '';
     buildGenreCheckboxesHTML('edit-genre-checkboxes', song.genres || []);
     document.getElementById('edit-generation-input').value = (song.generation !== null && song.generation !== undefined && !isNaN(song.generation)) ? song.generation : '';
-    document.getElementById('edit-team-select').value = TEAM_BATTLE_ORDER.includes(song.team) ? song.team : '';
     form.style.display = 'block';
   } else {
     form.style.display = 'none';
@@ -2614,8 +2519,6 @@ function saveSongEdit() {
   const newMoods = rawMood ? rawMood.split(',').map(m => m.trim()).filter(Boolean) : [];
   const rawYear = document.getElementById('edit-year-input').value.trim();
   const newYear = rawYear ? Number(rawYear) : null;
-  const selectedTeam = document.getElementById('edit-team-select').value;
-  const newTeam = TEAM_BATTLE_ORDER.includes(selectedTeam) ? selectedTeam : null;
 
   if (!newTitle || !newYtidInput) return showToast('曲名と動画URLを入力してください');
   if (newYear !== null && (!Number.isInteger(newYear) || newYear < 1900 || newYear > 2100)) {
@@ -2639,7 +2542,6 @@ function saveSongEdit() {
   song.moods = newMoods;
   song.generation = newGen;
   song.year = newYear;
-  song.team = newTeam;
 
   db.ref(`music_chart/songs/${song.id}`).update({
     title: song.title,
@@ -2647,17 +2549,11 @@ function saveSongEdit() {
     genres: song.genres,
     moods: song.moods,
     generation: song.generation,
-    year: song.year,
-    team: song.team
+    year: song.year
   }).then(() => {
     document.getElementById('edit-song-form').style.display = 'none';
-    if (currentMode === 'teamBattle') {
-      updatePlaylistByMode(true);
-      relocateCurrentSong();
-    }
     updateTrackInfoDisplay();
     loadCurrentSong(false);
-    renderTeamBattleInfo();
     showToast('保存しました');
   }).catch(error => {
     handleDatabaseError(error);
@@ -2837,7 +2733,7 @@ function renderRankingUI() {
   const currentSong = currentPlaylist[currentIndex];
 
   let lastTier = null;
-  const isFlatRankedMode = (currentMode === 'playCount' || currentMode === 'trending' || currentMode === 'watchTime' || currentMode === 'customShuffle' || currentMode === 'generationTop' || currentMode === 'teamBattle');
+  const isFlatRankedMode = (currentMode === 'playCount' || currentMode === 'trending' || currentMode === 'watchTime' || currentMode === 'customShuffle' || currentMode === 'generationTop');
   const isGenreTopMode = (currentMode === 'genreTop');
   const isMoodTopMode = (currentMode === 'moodTop');
   const genreSortType = isGenreTopMode ? document.getElementById('genre-sort-select')?.value : null;
@@ -2908,7 +2804,6 @@ function renderRankingUI() {
       }).join('');
     }
     const moodsHtml = renderMoodTagsHTML(song.moods, '');
-    const teamHtml = getTeamBadgeHTML(song.team);
     
     let generationHtml = '';
     if (song.generation !== null && song.generation !== undefined && !isNaN(song.generation)) {
@@ -2929,7 +2824,6 @@ function renderRankingUI() {
         </div>
         <div class="rank-sub-row">
           ${generationHtml}
-          ${teamHtml}
           ${genresHtml}
           ${moodsHtml}
         </div>
@@ -3032,7 +2926,7 @@ function reshuffleNow() {
   updatePlaylistByMode(true);
   currentIndex = 0;
   loadCurrentSong(true);
-  showToast(currentMode === 'teamBattle' ? '三色対抗の再生順をシャッフルしました' : 'シャッフルし直しました');
+  showToast('シャッフルし直しました');
 }
 
 document.addEventListener('keydown', (e) => {
@@ -3054,8 +2948,6 @@ function addNewSong() {
   const yearInput = document.getElementById('input-year');
   const rawMood = document.getElementById('input-mood').value.trim();
   const newMoods = rawMood ? rawMood.split(',').map(m => m.trim()).filter(Boolean) : [];
-  const selectedTeam = document.getElementById('input-team-select').value;
-  const newTeam = TEAM_BATTLE_ORDER.includes(selectedTeam) ? selectedTeam : null;
 
   if (!titleInput.value.trim() || !ytidInput) return showToast('入力してください');
 
@@ -3075,7 +2967,6 @@ function addNewSong() {
     genres: selectedGenres,
     moods: newMoods,
     generation: parsedGen,
-    team: newTeam,
     year: parseInt(yearInput.value) || 2024,
     tier: rankToTierCode(insertIndex + 1),
     playCount: 0,
@@ -3092,14 +2983,6 @@ function addNewSong() {
   document.getElementById('input-ytid').value = '';
   buildGenreCheckboxesHTML('input-genre-checkboxes', []);
   if (genInput) genInput.value = '';
-  document.getElementById('input-team-select').value = '';
-  if (currentMode === 'teamBattle') {
-    updatePlaylistByMode(true);
-    relocateCurrentSong();
-    renderRankingUI();
-    updateTrackInfoDisplay();
-  }
-  renderTeamBattleInfo();
   showToast('曲を追加しました');
 }
 
@@ -3142,19 +3025,11 @@ function importData(event) {
               genres: songGenres,
               moods: Array.isArray(s.moods) ? s.moods : [],
               generation: s.generation !== undefined && s.generation !== null ? parseInt(s.generation) : null,
-              team: TEAM_BATTLE_ORDER.includes(s.team) ? s.team : null,
               logicalMaxWatchTime: s.logicalMaxWatchTime !== undefined ? s.logicalMaxWatchTime : ((s.playCount || 0) * (s.duration || 200)),
               order: idx
             };
           });
           saveAllToFirebase();
-          if (currentMode === 'teamBattle') {
-            updatePlaylistByMode(true);
-            currentIndex = 0;
-            loadCurrentSong(false);
-            renderRankingUI();
-          }
-          renderTeamBattleInfo();
           showToast('Firebaseへのデータ復元完了！');
         }
       }
