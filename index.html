@@ -167,7 +167,7 @@
       line-height: 1.3;
     }
 
-    /* 補助情報行（レーベル／ジャンルタグ、世代など） */
+    /* 補助情報行（ジャンルタグ） */
     .rank-sub-row {
       display: flex;
       flex-wrap: wrap;
@@ -176,8 +176,7 @@
       min-width: 0;
     }
 
-    .rank-genre-tag,
-    .rank-mood-tag {
+    .rank-genre-tag {
       background: #234040;
       color: #7fffd4;
       padding: 1px 5px;
@@ -186,14 +185,6 @@
       display: inline-block;
       line-height: 1.4;
       vertical-align: middle;
-    }
-    .rank-generation-tag {
-      background: #402330;
-      color: #ff7fbf;
-      padding: 1px 5px;
-      border-radius: 3px;
-      font-size: 11px;
-      display: inline-block;
     }
 
     .rank-right-group {
@@ -289,8 +280,6 @@
     <div>
       <button class="mode-btn active" onclick="setMode('all', event)">全曲リスト</button>
       <button class="mode-btn" onclick="setMode('genreTop', event)">🎸 ジャンルTOP</button>
-      <button class="mode-btn" onclick="setMode('moodTop', event)">🎭 ムードTOP</button>
-      <button class="mode-btn" onclick="setMode('generationTop', event)">🧬 世代別</button>
       <button class="mode-btn" onclick="setMode('customShuffle', event)">🔀 カスタムシャッフル</button>
       <button class="mode-btn" onclick="setMode('playCount', event)">再生数順</button>
       <button class="mode-btn" onclick="setMode('watchTime', event)">🕒 再生時間順</button>
@@ -327,8 +316,6 @@
                 <button onclick="toggleEditSongForm()" style="font-size: 11px; padding: 3px 6px;">✎ 編集</button>
               </div>
               <div style="margin-top: 2px;">ジャンル: <span id="display-genre">-</span></div>
-              <div style="margin-top: 2px;">ムード: <span id="display-mood">-</span></div>
-              <div style="margin-top: 2px;">世代: <span id="display-generation" class="rank-generation-tag">-</span></div>
               <div style="margin-top: 4px;">
                 再生数: <span id="display-plays">0</span>回 | 
                 総再生時間: <span id="display-total-time">0分</span> | 
@@ -345,9 +332,7 @@
             <div style="margin-top: 4px;">ジャンル (複数選択):
               <div id="edit-genre-checkboxes" style="max-height: 120px; overflow-y: auto; background: #2a2a2a; border: 1px solid #444; padding: 6px; border-radius: 4px; margin-top: 4px; display: flex; flex-direction: column; gap: 4px;"></div>
             </div>
-            <div style="margin-top: 4px;">ムード: <input type="text" id="edit-mood-input" placeholder="例: Chill, Happy (カンマ区切り)" style="width: 60%;"></div>
             <div style="margin-top: 4px;">リリース年: <input type="number" id="edit-year-input" min="1900" max="2100" step="1" placeholder="例: 2019" style="width: 120px;"></div>
-            <div style="margin-top: 4px;">世代: <input type="number" id="edit-generation-input" placeholder="例: 1 (数字のみ)" style="width: 60%;"></div>
             <div style="margin-top: 6px;">
               <button onclick="saveSongEdit()">💾 保存</button>
               <button onclick="toggleEditSongForm()">キャンセル</button>
@@ -469,54 +454,6 @@
     </div>
   </div>
 
-  <!-- 🎭 ムードTOP コンテナ -->
-  <div id="mood-top-container" class="card" style="display: none; padding-bottom: 10px;">
-    <h2 style="margin-top: 0;">🎭 ムードTOP</h2>
-    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-      <div>
-        <label for="mood-select" style="font-size:12px; color:#aaa;">ムード</label><br>
-        <select id="mood-select" style="padding: 5px; background: #222; color: #fff; border: 1px solid #444; border-radius: 4px;" onchange="updateMoodTopList()">
-        </select>
-      </div>
-      <div>
-        <label for="mood-sort-select" style="font-size:12px; color:#aaa;">並び順</label><br>
-        <select id="mood-sort-select" style="padding: 5px; background: #222; color: #fff; border: 1px solid #444; border-radius: 4px;" onchange="updateMoodTopList()">
-          <option value="favorite">好き度順</option>
-          <option value="playCount">再生回数順</option>
-          <option value="watchTime">再生時間順</option>
-        </select>
-      </div>
-    </div>
-  </div>
-
-  <!-- 🧬 世代別 コンテナ -->
-  <div id="generation-top-container" class="card" style="display: none; padding-bottom: 10px;">
-    <h2 style="margin-top: 0;">🧬 世代別</h2>
-    <div style="display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; background: #2a2a2a; padding: 10px; border-radius: 4px; margin-bottom: 10px;">
-      <div style="margin-bottom: 10px; width: 100%;">
-        <label><input type="radio" name="gen-extract-mode" value="single" checked onchange="updateGenerationTopList()"> 単一世代抽出</label>
-        <label style="margin-left: 15px;"><input type="radio" name="gen-extract-mode" value="allTop" onchange="updateGenerationTopList()"> 全世代TOP抽出</label>
-      </div>
-      <div id="gen-single-settings">
-        <label style="font-size:12px; color:#aaa;">世代</label><br>
-        <select id="generation-select" style="padding: 5px; background: #222; color: #fff; border: 1px solid #444; border-radius: 4px;" onchange="updateGenerationTopList()">
-        </select>
-      </div>
-      <div id="gen-all-top-settings" style="display: none;">
-        <label style="font-size:12px; color:#aaa;">各世代のTOP何位まで？</label><br>
-        <input type="number" id="generation-top-n" value="3" min="1" style="width: 60px; padding: 5px;" oninput="updateGenerationTopList()">
-      </div>
-      <div>
-        <label style="font-size:12px; color:#aaa;">並び順 (抽出基準 兼 表示順)</label><br>
-        <select id="generation-sort-select" style="padding: 5px; background: #222; color: #fff; border: 1px solid #444; border-radius: 4px;" onchange="updateGenerationTopList()">
-          <option value="favorite">好き度順</option>
-          <option value="playCount">歴代視聴回数順</option>
-          <option value="watchTime">歴代視聴時間順</option>
-        </select>
-      </div>
-    </div>
-  </div>
-
   <!-- 🔀 カスタムシャッフル コンテナ -->
   <div id="custom-shuffle-container" class="card" style="display: none; padding-bottom: 10px;">
     <h2 style="margin-top: 0;">🔀 カスタムシャッフル再生</h2>
@@ -541,16 +478,6 @@
         <select id="cs-genre" style="width: 100%; padding: 5px; background: #121212; color: #fff; border: 1px solid #444; border-radius: 4px;">
           <option value="">すべて</option>
         </select>
-      </div>
-      <div style="background: #2a2a2a; padding: 10px; border-radius: 4px; min-width: 200px; flex-grow: 1;">
-        <label style="font-size:12px; color:#00ffcc; font-weight:bold;">ムード (複数選択可)</label><br>
-        <div id="cs-moods-container" style="max-height: 80px; overflow-y: auto; background: #121212; border: 1px solid #444; padding: 5px; border-radius: 4px;">
-        </div>
-      </div>
-      <div style="background: #2a2a2a; padding: 10px; border-radius: 4px; min-width: 200px; flex-grow: 1;">
-        <label style="font-size:12px; color:#00ffcc; font-weight:bold;">世代 (複数選択可)</label><br>
-        <div id="cs-generations-container" style="max-height: 80px; overflow-y: auto; background: #121212; border: 1px solid #444; padding: 5px; border-radius: 4px;">
-        </div>
       </div>
     </div>
     <div style="margin-top: 15px; text-align: right;">
@@ -583,8 +510,6 @@
       <label style="font-size: 13px; color: #aaa;">ジャンル (複数選択):</label>
       <div id="input-genre-checkboxes" style="max-height: 120px; overflow-y: auto; background: #2a2a2a; border: 1px solid #444; padding: 6px; border-radius: 4px; margin-top: 4px; display: flex; flex-direction: column; gap: 4px;"></div>
     </div>
-    <input type="text" id="input-mood" placeholder="ムード (カンマ区切り、空欄可)" style="display:none;">
-    <input type="number" id="input-generation" placeholder="世代 (数字、空欄可)">
     <input type="number" id="input-year" placeholder="リリース年 (例: 2024)" value="2024">
     <button onclick="addNewSong()">追加</button>
 
@@ -679,52 +604,6 @@ function getContrastColor(hexColor) {
 function getGenreStyle(genre) {
   const bgColor = ALL_GENRES_AND_COLORS[genre] || '#444444';
   return { bg: bgColor, text: getContrastColor(bgColor) };
-}
-
-function getMoodStyle(mood) {
-  return { bg: '#444444', text: '#ffffff' };
-}
-
-function normalizeMoodList(moods) {
-  let items = [];
-  if (Array.isArray(moods)) {
-    items = moods;
-  } else if (typeof moods === 'string') {
-    items = moods.split(',');
-  } else if (moods && typeof moods === 'object') {
-    const entries = Object.entries(moods);
-    const stringValues = entries.every(([, value]) => typeof value === 'string' || value == null);
-    if (stringValues) {
-      items = entries
-        .sort(([a], [b]) => /^\d+$/.test(a) && /^\d+$/.test(b) ? Number(a) - Number(b) : a.localeCompare(b))
-        .map(([, value]) => value);
-    } else {
-      items = entries.filter(([, value]) => value === true || value === 1).map(([key]) => key);
-    }
-  }
-
-  const normalized = [];
-  items.forEach(value => {
-    if (value === null || value === undefined) return;
-    String(value).split(',').forEach(part => {
-      const mood = part.trim();
-      if (mood && !normalized.includes(mood)) normalized.push(mood);
-    });
-  });
-  return normalized;
-}
-
-function escapeMoodText(value) {
-  return String(value).replace(/[&<>\"']/g, char => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;'
-  }[char]));
-}
-
-function renderMoodTagsHTML(moods, separator = ' ') {
-  return normalizeMoodList(moods).map(mood => {
-    const style = getMoodStyle(mood);
-    return `<span class="rank-mood-tag" style="background-color: ${style.bg}; color: ${style.text};">${escapeMoodText(mood)}</span>`;
-  }).join(separator);
 }
 
 function buildGenreCheckboxesHTML(containerId, selectedGenres = []) {
@@ -855,6 +734,11 @@ function isOwnerAuthenticated() {
 
 let songs = [];
 let albums = [];
+// Keep the last Firebase snapshot so saves can patch only changed fields.
+// This prevents unrelated/unknown song fields (for example GN metadata) from being erased.
+let persistedSongDataById = {};
+let hasLoadedSongsSnapshot = false;
+let saveAllToFirebaseQueue = Promise.resolve();
 let activeAlbumId = null;
 let currentPlaylist = [];
 let currentIndex = 0;
@@ -984,65 +868,69 @@ function showSyncIndicator() {
 
 function handleSongsSnapshot(snapshot) {
   showSyncIndicator();
-  const data = snapshot.val();
+  const data = snapshot.val() || {};
   let needsSaveCheck = false;
 
-  if (data) {
-    let rawSongs = Object.keys(data).map(key => ({ id: key, ...data[key] }));
-    rawSongs.sort((a, b) => (a.order !== undefined ? a.order : 0) - (b.order !== undefined ? b.order : 0));
-
-    songs = rawSongs.map((s, idx) => {
-      const duration = s.duration || 200;
-      const playCount = s.playCount || 0;
-
-      let totalWatchTime = s.totalWatchTime;
-      if (totalWatchTime === undefined || totalWatchTime === null) {
-        const effectivePlays = playCount > 0 ? playCount : 1;
-        totalWatchTime = Math.round(duration * 0.5 * effectivePlays);
-      }
-
-      let logicalMaxWatchTime = s.logicalMaxWatchTime;
-      if (logicalMaxWatchTime === undefined || logicalMaxWatchTime === null) {
-        logicalMaxWatchTime = playCount * duration;
-        needsSaveCheck = true;
-      }
-
-      let songGenres = [];
-      if (Array.isArray(s.genres)) {
-        songGenres = s.genres;
-      } else if (typeof s.genres === 'string' && s.genres.trim()) {
-        songGenres = s.genres.split(',').map(g => g.trim()).filter(Boolean);
-      } else if (s.genre) {
-        songGenres = [s.genre];
-      }
-
-      let songMoods = normalizeMoodList(s.moods);
-      if (songMoods.length === 0 && s.mood) {
-        songMoods = normalizeMoodList(s.mood);
-      }
-
-      return {
-        id: s.id,
-        youtubeId: s.youtubeId,
-        title: s.title,
-        year: s.year || 2024,
-        playCount: playCount,
-        duration: duration,
-        totalWatchTime: totalWatchTime,
-        logicalMaxWatchTime: logicalMaxWatchTime,
-        tier: rankToTierCode(idx + 1),
-        genres: songGenres,
-        moods: songMoods,
-        generation: s.generation !== undefined && s.generation !== null ? parseInt(s.generation) : null,
-        order: s.order !== undefined ? s.order : idx
-      };
-    });
-
-    if (needsSaveCheck) {
-      saveAllToFirebase();
+  // Retain the exact raw records as a comparison baseline. Any future field added by
+  // another page/system remains available in memory and is not discarded on save.
+  persistedSongDataById = {};
+  Object.entries(data).forEach(([id, value]) => {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      persistedSongDataById[id] = { ...value };
     }
-  } else {
-    songs = [];
+  });
+  hasLoadedSongsSnapshot = true;
+
+  const rawSongs = Object.entries(data)
+    .filter(([, value]) => value && typeof value === 'object' && !Array.isArray(value))
+    .map(([id, value]) => ({ ...value, id }))
+    .sort((a, b) => (a.order !== undefined ? a.order : 0) - (b.order !== undefined ? b.order : 0));
+
+  songs = rawSongs.map((s, idx) => {
+    const duration = s.duration || 200;
+    const playCount = s.playCount || 0;
+
+    let totalWatchTime = s.totalWatchTime;
+    if (totalWatchTime === undefined || totalWatchTime === null) {
+      const effectivePlays = playCount > 0 ? playCount : 1;
+      totalWatchTime = Math.round(duration * 0.5 * effectivePlays);
+    }
+
+    let logicalMaxWatchTime = s.logicalMaxWatchTime;
+    if (logicalMaxWatchTime === undefined || logicalMaxWatchTime === null) {
+      logicalMaxWatchTime = playCount * duration;
+      needsSaveCheck = true;
+    }
+
+    let songGenres = [];
+    if (Array.isArray(s.genres)) {
+      songGenres = s.genres;
+    } else if (typeof s.genres === 'string' && s.genres.trim()) {
+      songGenres = s.genres.split(',').map(g => g.trim()).filter(Boolean);
+    } else if (s.genre) {
+      songGenres = [s.genre];
+    }
+
+    return {
+      ...s,
+      id: String(s.id),
+      youtubeId: s.youtubeId || '',
+      title: s.title || '',
+      year: s.year || 2024,
+      playCount,
+      duration,
+      totalWatchTime,
+      logicalMaxWatchTime,
+      tier: rankToTierCode(idx + 1),
+      genres: songGenres,
+      // Do not normalize, clear, or reinterpret legacy/future metadata here.
+      // moods, generation, gn, and any future properties remain exactly as loaded.
+      order: s.order !== undefined ? s.order : idx
+    };
+  });
+
+  if (needsSaveCheck) {
+    saveAllToFirebase();
   }
 
   sortSongs();
@@ -1057,17 +945,12 @@ function handleSongsSnapshot(snapshot) {
     isInitialLoad = false;
 
     // 履歴は初期表示では取得せず、trending / analytics / recommend を開いた時に取得する。
-
     if (isYouTubePlayerReady) {
       loadCurrentSong(false);
     }
 
     if (currentMode === 'genreTop') {
       updateGenreTopList();
-    } else if (currentMode === 'moodTop') {
-      updateMoodTopList();
-    } else if (currentMode === 'generationTop') {
-      updateGenerationTopList();
     } else if (currentMode === 'recommend') {
       computeAndRenderRecommendations();
     } else if (currentMode === 'albums') {
@@ -1132,15 +1015,116 @@ function relocateCurrentSong() {
   }
 }
 
-function saveAllToFirebase() {
-  if (!isOwnerAuthenticated()) return;
-  const dataObj = {};
-  songs.forEach((s, index) => {
-    s.order = index;
-    s.tier = rankToTierCode(index + 1);
-    dataObj[s.id] = s;
+function isPlainSongObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function areSongValuesEqual(a, b) {
+  if (Object.is(a, b)) return true;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    try { return JSON.stringify(a) === JSON.stringify(b); } catch (_) { return false; }
+  }
+  return false;
+}
+
+function isSafeFirebaseKeySegment(value) {
+  return typeof value === 'string' && value.length > 0 && !/[.#$\[\]/\u0000-\u001f\u007f]/.test(value);
+}
+
+function collectChangedSongLeafUpdates(basePath, currentValue, previousValue, updates) {
+  if (currentValue === undefined) return;
+
+  if (isPlainSongObject(currentValue)) {
+    const keys = Object.keys(currentValue);
+    if (keys.length === 0) {
+      if (!areSongValuesEqual(currentValue, previousValue)) updates[basePath] = {};
+      return;
+    }
+
+    keys.forEach(key => {
+      if (!isSafeFirebaseKeySegment(key)) {
+        console.warn('Skipping unsupported Firebase field name:', key);
+        return;
+      }
+      const oldValue = isPlainSongObject(previousValue) ? previousValue[key] : undefined;
+      collectChangedSongLeafUpdates(`${basePath}/${key}`, currentValue[key], oldValue, updates);
+    });
+    return;
+  }
+
+  if (!areSongValuesEqual(currentValue, previousValue)) {
+    updates[basePath] = currentValue;
+  }
+}
+
+function mergeSongRecordPreservingUnknown(existing, incoming) {
+  const merged = isPlainSongObject(existing) ? { ...existing } : {};
+  Object.entries(incoming).forEach(([key, value]) => {
+    if (value === undefined) return;
+    if (isPlainSongObject(value) && isPlainSongObject(merged[key])) {
+      merged[key] = mergeSongRecordPreservingUnknown(merged[key], value);
+    } else {
+      merged[key] = value;
+    }
   });
-  songsRef.set(dataObj).catch(handleDatabaseError);
+  return merged;
+}
+
+function saveAllToFirebase() {
+  if (!isOwnerAuthenticated()) return Promise.resolve(false);
+  if (!hasLoadedSongsSnapshot) {
+    showToast('曲データの読み込みが完了するまで保存できません');
+    return Promise.resolve(false);
+  }
+
+  // Serialize writes so a slower earlier save cannot overwrite a newer ordering.
+  saveAllToFirebaseQueue = saveAllToFirebaseQueue.catch(() => false).then(async () => {
+    const updates = {};
+    songs.forEach((song, index) => {
+      song.order = index;
+      song.tier = rankToTierCode(index + 1);
+    });
+    // Capture this save's exact payload. Later UI changes are handled by the next queued save.
+    const currentSongs = songs.map(song => JSON.parse(JSON.stringify(song)));
+    const currentIds = new Set();
+
+    currentSongs.forEach((song, index) => {
+      const id = String(song.id || '');
+      if (!isSafeFirebaseKeySegment(id)) {
+        throw new Error(`Invalid song ID: ${id}`);
+      }
+      currentIds.add(id);
+
+      const previous = persistedSongDataById[id] || {};
+      collectChangedSongLeafUpdates(`music_chart/songs/${id}`, song, previous, updates);
+    });
+
+    // Preserve the existing import/restore behavior for songs removed from the imported list,
+    // but delete only IDs known in the last snapshot (never the whole songs collection).
+    Object.keys(persistedSongDataById).forEach(id => {
+      if (!currentIds.has(id)) {
+        updates[`music_chart/songs/${id}`] = null;
+      }
+    });
+
+    if (Object.keys(updates).length === 0) return true;
+
+    await db.ref().update(updates);
+
+    // Advance the local baseline only after Firebase confirms the atomic update.
+    const nextBaseline = {};
+    currentSongs.forEach(song => {
+      const id = String(song.id);
+      nextBaseline[id] = mergeSongRecordPreservingUnknown(persistedSongDataById[id], song);
+    });
+    persistedSongDataById = nextBaseline;
+    return true;
+  }).catch(error => {
+    handleDatabaseError(error);
+    return false;
+  });
+
+  return saveAllToFirebaseQueue;
 }
 
 function sortSongs() {
@@ -1794,16 +1778,6 @@ function updatePlaylistByMode(forceReshuffle = false) {
     return;
   }
 
-  if (currentMode === 'moodTop') {
-    updateMoodTopList();
-    return;
-  }
-
-  if (currentMode === 'generationTop') {
-    updateGenerationTopList();
-    return;
-  }
-
   if (currentMode === 'customShuffle') {
     if (currentPlaylist.length > 0) {
       if (forceReshuffle) {
@@ -2192,7 +2166,7 @@ function computeAndRenderRecommendations() {
     const engRank = engagementRankMap[s.id];
     const recentPlays = get3DaysPlayCount(s);
     return {
-      id: s.id, title: s.title, tier: s.tier, genres: s.genres || [], moods: s.moods || [],
+      id: s.id, title: s.title, tier: s.tier, genres: s.genres || [],
       youtubeId: s.youtubeId, favRank, engRank, gap: favRank - engRank, recentPlays
     };
   });
@@ -2205,7 +2179,6 @@ function computeAndRenderRecommendations() {
       const st = getGenreStyle(g);
       return `<span class="rank-genre-tag" style="background-color:${st.bg}; color:${st.text};">${g}</span>`;
     }).join('') : '';
-    const moodsHtml = renderMoodTagsHTML(i.moods, '');
 
     return `
       <li class="rank-item" onclick="selectSongById('${i.id}')">
@@ -2219,7 +2192,6 @@ function computeAndRenderRecommendations() {
           </div>
           <div class="rank-sub-row">
             ${genresHtml}
-            ${moodsHtml}
           </div>
         </div>
         <span style="font-size:12px; color:${isPositive ? '#00ffcc' : '#ff8888'}; margin-right:8px; white-space:nowrap;">
@@ -2256,8 +2228,6 @@ function setMode(mode, e) {
   const analyticsContainer = document.getElementById('analytics-container');
   const recommendContainer = document.getElementById('recommend-container');
   const genreTopContainer  = document.getElementById('genre-top-container');
-  const moodTopContainer   = document.getElementById('mood-top-container');
-  const generationTopContainer = document.getElementById('generation-top-container');
   const customShuffleContainer = document.getElementById('custom-shuffle-container');
   const albumsContainer = document.getElementById('albums-container');
 
@@ -2265,8 +2235,6 @@ function setMode(mode, e) {
   if (analyticsContainer) analyticsContainer.style.display = (mode === 'analytics') ? 'block' : 'none';
   if (recommendContainer) recommendContainer.style.display = (mode === 'recommend') ? 'block' : 'none';
   if (genreTopContainer)  genreTopContainer.style.display  = (mode === 'genreTop')  ? 'block' : 'none';
-  if (moodTopContainer)   moodTopContainer.style.display   = (mode === 'moodTop')   ? 'block' : 'none';
-  if (generationTopContainer) generationTopContainer.style.display = (mode === 'generationTop') ? 'block' : 'none';
   if (customShuffleContainer) customShuffleContainer.style.display = (mode === 'customShuffle') ? 'block' : 'none';
   if (albumsContainer) albumsContainer.style.display = (mode === 'albums') ? 'block' : 'none';
 
@@ -2279,12 +2247,6 @@ function setMode(mode, e) {
     if (mode === 'genreTop') {
       populateGenreSelect();
       updateGenreTopList();
-    } else if (mode === 'moodTop') {
-      populateMoodSelect();
-      updateMoodTopList();
-    } else if (mode === 'generationTop') {
-      populateGenerationSelect();
-      updateGenerationTopList();
     } else if (mode === 'customShuffle') {
       populateCustomShuffleOptions();
       updatePlaylistByMode(false);
@@ -2450,16 +2412,6 @@ function updateTrackInfoDisplay() {
       genreSpan.innerText = '-';
     }
 
-    const moodSpan = document.getElementById('display-mood');
-    const moodTagsHtml = renderMoodTagsHTML(song.moods);
-    if (moodTagsHtml) {
-      moodSpan.innerHTML = moodTagsHtml;
-    } else {
-      moodSpan.innerText = '-';
-    }
-
-    document.getElementById('display-generation').innerText = (song.generation !== null && song.generation !== undefined && !isNaN(song.generation)) ? `第${song.generation}世代` : '-';
-
     document.getElementById('display-thumb').src = `https://i.ytimg.com/vi/${song.youtubeId}/mqdefault.jpg`;
     document.getElementById('display-plays').innerText = song.playCount;
     document.getElementById('display-total-time').innerText = `${Math.round(song.totalWatchTime / 60)}分`;
@@ -2496,10 +2448,8 @@ function toggleEditSongForm() {
     if (!song) return;
     document.getElementById('edit-title-input').value = song.title;
     document.getElementById('edit-ytid-input').value = song.youtubeId;
-    document.getElementById('edit-mood-input').value = (song.moods && song.moods.length) ? song.moods.join(', ') : '';
     document.getElementById('edit-year-input').value = (song.year !== null && song.year !== undefined && !isNaN(song.year)) ? song.year : '';
     buildGenreCheckboxesHTML('edit-genre-checkboxes', song.genres || []);
-    document.getElementById('edit-generation-input').value = (song.generation !== null && song.generation !== undefined && !isNaN(song.generation)) ? song.generation : '';
     form.style.display = 'block';
   } else {
     form.style.display = 'none';
@@ -2514,9 +2464,6 @@ function saveSongEdit() {
   const newTitle = document.getElementById('edit-title-input').value.trim();
   let newYtidInput = document.getElementById('edit-ytid-input').value.trim();
   const newGenres = getSelectedGenresFromCheckboxes('edit-genre-checkboxes');
-  const rawGen = document.getElementById('edit-generation-input').value.trim();
-  const rawMood = document.getElementById('edit-mood-input').value.trim();
-  const newMoods = rawMood ? rawMood.split(',').map(m => m.trim()).filter(Boolean) : [];
   const rawYear = document.getElementById('edit-year-input').value.trim();
   const newYear = rawYear ? Number(rawYear) : null;
 
@@ -2534,21 +2481,15 @@ function saveSongEdit() {
     }
   }
 
-  const newGen = rawGen ? parseInt(rawGen) : null;
-
   song.title = newTitle;
   song.youtubeId = newYtidInput;
   song.genres = newGenres;
-  song.moods = newMoods;
-  song.generation = newGen;
   song.year = newYear;
 
   db.ref(`music_chart/songs/${song.id}`).update({
     title: song.title,
     youtubeId: song.youtubeId,
     genres: song.genres,
-    moods: song.moods,
-    generation: song.generation,
     year: song.year
   }).then(() => {
     document.getElementById('edit-song-form').style.display = 'none';
@@ -2733,11 +2674,9 @@ function renderRankingUI() {
   const currentSong = currentPlaylist[currentIndex];
 
   let lastTier = null;
-  const isFlatRankedMode = (currentMode === 'playCount' || currentMode === 'trending' || currentMode === 'watchTime' || currentMode === 'customShuffle' || currentMode === 'generationTop');
+  const isFlatRankedMode = (currentMode === 'playCount' || currentMode === 'trending' || currentMode === 'watchTime' || currentMode === 'customShuffle');
   const isGenreTopMode = (currentMode === 'genreTop');
-  const isMoodTopMode = (currentMode === 'moodTop');
   const genreSortType = isGenreTopMode ? document.getElementById('genre-sort-select')?.value : null;
-  const moodSortType = isMoodTopMode ? document.getElementById('mood-sort-select')?.value : null;
 
   let targetList = currentPlaylist;
   if (currentMode === 'all') {
@@ -2749,7 +2688,7 @@ function renderRankingUI() {
 
     const showTierHeader = !isFlatRankedMode && 
       (!isGenreTopMode || genreSortType === 'favorite') && 
-      (!isMoodTopMode || moodSortType === 'favorite');
+      true;
 
     if (showTierHeader && song.tier !== lastTier) {
       const tierObj = TIER_DEFINITIONS.find(t => t.code === song.tier);
@@ -2776,9 +2715,9 @@ function renderRankingUI() {
     };
 
     let metaStatsHtml = '';
-    if (currentMode === 'playCount' || (currentMode === 'generationTop' && document.getElementById('generation-sort-select')?.value === 'playCount')) {
+    if (currentMode === 'playCount') {
       metaStatsHtml = `<span class="rank-playcount">👀 ${song.playCount}回</span>`;
-    } else if (currentMode === 'watchTime' || (currentMode === 'generationTop' && document.getElementById('generation-sort-select')?.value === 'watchTime')) {
+    } else if (currentMode === 'watchTime') {
       metaStatsHtml = `<span class="rank-playcount">⏱ ${Math.round(song.totalWatchTime / 60)}分</span>`;
     } else if (currentMode === 'trending') {
       const startPlays = trendStartSnapshot ? (trendStartSnapshot[song.id]?.playCount || 0) : 0;
@@ -2803,13 +2742,7 @@ function renderRankingUI() {
         return `<span class="rank-genre-tag" style="background-color: ${st.bg}; color: ${st.text};">${g}</span>`;
       }).join('');
     }
-    const moodsHtml = renderMoodTagsHTML(song.moods, '');
     
-    let generationHtml = '';
-    if (song.generation !== null && song.generation !== undefined && !isNaN(song.generation)) {
-      generationHtml = `<span class="rank-generation-tag">第${song.generation}世代</span>`;
-    }
-
     li.innerHTML = `
       <div class="rank-left-group">
         <span class="rank-num">${index + 1}.</span>
@@ -2823,9 +2756,7 @@ function renderRankingUI() {
           <span class="rank-name">${song.title}</span>
         </div>
         <div class="rank-sub-row">
-          ${generationHtml}
           ${genresHtml}
-          ${moodsHtml}
         </div>
       </div>
 
@@ -2940,22 +2871,17 @@ document.addEventListener('keydown', (e) => {
 
 function addNewSong() {
   if (!isOwnerAuthenticated()) return showToast('ログインが必要です');
+  if (!hasLoadedSongsSnapshot) return showToast('曲データを読み込み中です。読み込み完了後に追加してください');
 
   const titleInput = document.getElementById('input-title');
   let ytidInput = document.getElementById('input-ytid').value.trim();
   const selectedGenres = getSelectedGenresFromCheckboxes('input-genre-checkboxes');
-  const genInput = document.getElementById('input-generation');
   const yearInput = document.getElementById('input-year');
-  const rawMood = document.getElementById('input-mood').value.trim();
-  const newMoods = rawMood ? rawMood.split(',').map(m => m.trim()).filter(Boolean) : [];
 
   if (!titleInput.value.trim() || !ytidInput) return showToast('入力してください');
 
   if (ytidInput.includes('v=')) ytidInput = ytidInput.split('v=')[1].split('&')[0];
   else if (ytidInput.includes('youtu.be/')) ytidInput = ytidInput.split('youtu.be/')[1].split('?')[0];
-
-  const rawGen = genInput ? genInput.value.trim() : '';
-  const parsedGen = rawGen ? parseInt(rawGen) : null;
 
   const insertIndex = songs.length;
 
@@ -2965,8 +2891,9 @@ function addNewSong() {
     youtubeId: ytidInput,
     title: titleInput.value.trim(),
     genres: selectedGenres,
-    moods: newMoods,
-    generation: parsedGen,
+    // Retain the legacy metadata fields in backups/Wiki data, even though the Player no longer edits or displays them.
+    moods: [],
+    generation: null,
     year: parseInt(yearInput.value) || 2024,
     tier: rankToTierCode(insertIndex + 1),
     playCount: 0,
@@ -2977,13 +2904,21 @@ function addNewSong() {
   };
 
   songs.splice(insertIndex, 0, newSong);
-  saveAllToFirebase();
+  saveAllToFirebase().then(saved => {
+    if (!saved) {
+      songs = songs.filter(song => song.id !== newId);
+      sortSongs();
+      renderRankingUI();
+      updateTrackInfoDisplay();
+      showToast('曲の保存に失敗しました。変更はFirebaseに反映されていません');
+      return;
+    }
 
-  titleInput.value = '';
-  document.getElementById('input-ytid').value = '';
-  buildGenreCheckboxesHTML('input-genre-checkboxes', []);
-  if (genInput) genInput.value = '';
-  showToast('曲を追加しました');
+    titleInput.value = '';
+    document.getElementById('input-ytid').value = '';
+    buildGenreCheckboxesHTML('input-genre-checkboxes', []);
+    showToast('曲を追加しました');
+  });
 }
 
 function deleteSong(id, e) {
@@ -2996,7 +2931,14 @@ function deleteSong(id, e) {
 
 function exportData() {
   if (songs.length === 0) return showToast('保存するデータがありません。');
-  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(songs, null, 2));
+  // songs retains the full Firebase record, including moods, generation, gn, and future metadata.
+  // Include empty legacy fields in the backup too, without writing them back to Firebase.
+  const exportSongs = songs.map(song => ({
+    ...song,
+    moods: Object.prototype.hasOwnProperty.call(song, 'moods') ? song.moods : [],
+    generation: Object.prototype.hasOwnProperty.call(song, 'generation') ? song.generation : null
+  }));
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportSongs, null, 2));
   const a = document.createElement('a');
   a.href = dataStr;
   a.download = `music_chart_backup_${new Date().toISOString().slice(0,10)}.json`;
@@ -3005,6 +2947,7 @@ function exportData() {
 
 function importData(event) {
   if (!isOwnerAuthenticated()) return showToast('ログインが必要です');
+  if (!hasLoadedSongsSnapshot) return showToast('曲データを読み込み中です。読み込み完了後に復元してください');
   const file = event.target.files[0];
   if (!file) return;
 
@@ -3012,29 +2955,75 @@ function importData(event) {
   reader.onload = function(e) {
     try {
       const importedSongs = JSON.parse(e.target.result);
-      if (Array.isArray(importedSongs)) {
-        if (confirm(`現在のデータを上書きし、${importedSongs.length}曲をFirebaseへ一括登録しますか？`)) {
-          songs = importedSongs.map((s, idx) => {
-            let songGenres = [];
-            if (Array.isArray(s.genres)) songGenres = s.genres;
-            else if (s.genre) songGenres = [s.genre];
+      if (!Array.isArray(importedSongs)) throw new Error('JSON root must be an array');
 
-            return {
-              ...s,
-              tier: rankToTierCode(idx + 1),
-              genres: songGenres,
-              moods: Array.isArray(s.moods) ? s.moods : [],
-              generation: s.generation !== undefined && s.generation !== null ? parseInt(s.generation) : null,
-              logicalMaxWatchTime: s.logicalMaxWatchTime !== undefined ? s.logicalMaxWatchTime : ((s.playCount || 0) * (s.duration || 200)),
-              order: idx
-            };
-          });
-          saveAllToFirebase();
-          showToast('Firebaseへのデータ復元完了！');
-        }
+      const currentById = new Map(songs.map(song => [String(song.id), song]));
+      const validImportedSongs = importedSongs.filter(song => song && typeof song === 'object' && song.id !== undefined && song.id !== null);
+      if (validImportedSongs.length !== importedSongs.length) {
+        throw new Error('Each imported song must have an id');
+      }
+
+      const importedIds = validImportedSongs.map(song => String(song.id));
+      if (new Set(importedIds).size !== importedIds.length) {
+        throw new Error('Duplicate song IDs in import');
+      }
+
+      if (confirm(`現在のデータを上書きし、${validImportedSongs.length}曲をFirebaseへ一括登録しますか？\n\n既存曲に含まれるインポートファイル未掲載の追加フィールドは保持されます。`)) {
+        const previousSongs = songs;
+        songs = validImportedSongs.map((s, idx) => {
+          const id = String(s.id);
+          const existing = currentById.get(id) || {};
+          const merged = mergeSongRecordPreservingUnknown(existing, s);
+          merged.id = id;
+
+          let songGenres = [];
+          if (Array.isArray(merged.genres)) songGenres = merged.genres;
+          else if (merged.genre) songGenres = [merged.genre];
+
+          // Explicitly retain moods/generation from the backup; if an older backup
+          // omitted either field, keep the currently stored value instead of clearing it.
+          if (!Object.prototype.hasOwnProperty.call(s, 'moods') && Object.prototype.hasOwnProperty.call(existing, 'moods')) {
+            merged.moods = existing.moods;
+          }
+          if (!Object.prototype.hasOwnProperty.call(s, 'generation') && Object.prototype.hasOwnProperty.call(existing, 'generation')) {
+            merged.generation = existing.generation;
+          }
+
+          return {
+            ...merged,
+            tier: rankToTierCode(idx + 1),
+            genres: songGenres,
+            moods: Object.prototype.hasOwnProperty.call(merged, 'moods') ? merged.moods : [],
+            generation: Object.prototype.hasOwnProperty.call(merged, 'generation') ? merged.generation : null,
+            logicalMaxWatchTime: merged.logicalMaxWatchTime !== undefined
+              ? merged.logicalMaxWatchTime
+              : ((merged.playCount || 0) * (merged.duration || 200)),
+            order: idx
+          };
+        });
+
+        saveAllToFirebase().then(saved => {
+          if (saved) {
+            showToast('Firebaseへのデータ復元完了！');
+            sortSongs();
+            updatePlaylistByMode();
+            renderRankingUI();
+            updateTrackInfoDisplay();
+          } else {
+            songs = previousSongs;
+            sortSongs();
+            updatePlaylistByMode();
+            renderRankingUI();
+            updateTrackInfoDisplay();
+            showToast('復元を保存できませんでした。元の表示データに戻しました。');
+          }
+        });
       }
     } catch (err) {
-      showToast('ファイルの読み込みに失敗しました。');
+      console.error('JSON import failed:', err);
+      showToast('ファイルの読み込みに失敗しました。JSON形式と曲IDを確認してください。');
+    } finally {
+      event.target.value = '';
     }
   };
   reader.readAsText(file);
@@ -3079,126 +3068,6 @@ function updateGenreTopList() {
   relocateCurrentSong();
 }
 
-function populateMoodSelect() {
-  const select = document.getElementById('mood-select');
-  if (!select) return;
-
-  const currentVal = select.value;
-  const allMoods = [];
-  songs.forEach(s => {
-    if (s.moods && Array.isArray(s.moods)) {
-      s.moods.forEach(m => { if (m) allMoods.push(m); });
-    }
-  });
-  const uniqueMoods = [...new Set(allMoods)].sort();
-
-  select.innerHTML = uniqueMoods.map(m => `<option value="${m}">${m}</option>`).join('');
-
-  if (currentVal && uniqueMoods.includes(currentVal)) {
-    select.value = currentVal;
-  } else if (uniqueMoods.length > 0) {
-    select.value = uniqueMoods[0];
-  }
-}
-
-function updateMoodTopList() {
-  if (currentMode !== 'moodTop') return;
-
-  const mood = document.getElementById('mood-select')?.value;
-  const sortType = document.getElementById('mood-sort-select')?.value || 'favorite';
-
-  if (!mood) return;
-
-  let filtered = songs.filter(s => s.moods && Array.isArray(s.moods) && s.moods.includes(mood));
-
-  if (sortType === 'favorite') {
-    filtered.sort((a, b) => a.order - b.order);
-  } else if (sortType === 'playCount') {
-    filtered.sort((a, b) => (b.playCount || 0) - (a.playCount || 0));
-  } else if (sortType === 'watchTime') {
-    filtered.sort((a, b) => (b.totalWatchTime || 0) - (a.totalWatchTime || 0));
-  }
-
-  currentPlaylist = filtered;
-  renderRankingUI();
-  relocateCurrentSong();
-}
-
-function populateGenerationSelect() {
-  const select = document.getElementById('generation-select');
-  if (!select) return;
-
-  const currentVal = select.value;
-  const uniqueGenerations = [...new Set(songs.map(s => s.generation).filter(g => g !== undefined && g !== null && g !== ''))].sort((a, b) => a - b);
-  
-  select.innerHTML = uniqueGenerations.map(g => `<option value="${g}">第${g}世代</option>`).join('');
-
-  if (currentVal && uniqueGenerations.includes(parseInt(currentVal))) {
-    select.value = currentVal;
-  } else if (uniqueGenerations.length > 0) {
-    select.value = uniqueGenerations[0];
-  }
-}
-
-function updateGenerationTopList() {
-  if (currentMode !== 'generationTop') return;
-
-  const extractMode = document.querySelector('input[name="gen-extract-mode"]:checked')?.value || 'single';
-  const sortType = document.getElementById('generation-sort-select')?.value || 'favorite';
-  
-  const singleSettings = document.getElementById('gen-single-settings');
-  const allTopSettings = document.getElementById('gen-all-top-settings');
-  if (extractMode === 'single') {
-    singleSettings.style.display = 'block';
-    allTopSettings.style.display = 'none';
-  } else {
-    singleSettings.style.display = 'none';
-    allTopSettings.style.display = 'block';
-  }
-
-  let filtered = [];
-
-  if (extractMode === 'single') {
-    const genVal = document.getElementById('generation-select')?.value;
-    if (!genVal) {
-      currentPlaylist = [];
-      renderRankingUI();
-      relocateCurrentSong();
-      return;
-    }
-    const targetGen = parseInt(genVal);
-    filtered = songs.filter(s => s.generation === targetGen);
-  } else {
-    const topN = parseInt(document.getElementById('generation-top-n')?.value) || 3;
-    const uniqueGenerations = [...new Set(songs.map(s => s.generation).filter(g => g !== undefined && g !== null && g !== ''))];
-    
-    uniqueGenerations.forEach(gen => {
-      let genSongs = songs.filter(s => s.generation === gen);
-      if (sortType === 'favorite') {
-        genSongs.sort((a, b) => a.order - b.order);
-      } else if (sortType === 'playCount') {
-        genSongs.sort((a, b) => (b.playCount || 0) - (a.playCount || 0));
-      } else if (sortType === 'watchTime') {
-        genSongs.sort((a, b) => (b.totalWatchTime || 0) - (a.totalWatchTime || 0));
-      }
-      filtered.push(...genSongs.slice(0, topN));
-    });
-    filtered = [...new Set(filtered)];
-  }
-
-  if (sortType === 'favorite') {
-    filtered.sort((a, b) => a.order - b.order);
-  } else if (sortType === 'playCount') {
-    filtered.sort((a, b) => (b.playCount || 0) - (a.playCount || 0));
-  } else if (sortType === 'watchTime') {
-    filtered.sort((a, b) => (b.totalWatchTime || 0) - (a.totalWatchTime || 0));
-  }
-
-  currentPlaylist = filtered;
-  renderRankingUI();
-  relocateCurrentSong();
-}
-
 function populateCustomShuffleOptions() {
   const csGenre = document.getElementById('cs-genre');
   if (csGenre) {
@@ -3206,17 +3075,6 @@ function populateCustomShuffleOptions() {
     const allGenresList = [...FIXED_GENRES, ...FIXED_OFFICIAL_GENRES];
     csGenre.innerHTML = '<option value="">すべて</option>' + allGenresList.map(g => `<option value="${g}">${g}</option>`).join('');
     if (allGenresList.includes(currentGenVal)) csGenre.value = currentGenVal;
-  }
-
-  const csGenerations = document.getElementById('cs-generations-container');
-  if (csGenerations) {
-    const uniqueGens = [...new Set(songs.map(s => s.generation).filter(g => g !== undefined && g !== null && g !== ''))].sort((a, b) => a - b);
-    const checkedGens = Array.from(csGenerations.querySelectorAll('input:checked')).map(el => el.value);
-    csGenerations.innerHTML = uniqueGens.map(g => `
-      <label style="display:inline-block; margin-right:10px;">
-        <input type="checkbox" value="${g}" ${checkedGens.includes(g.toString()) ? 'checked' : ''}> 第${g}世代
-      </label>
-    `).join('');
   }
 
   const manualAddSelect = document.getElementById('cs-manual-add-select');
@@ -3260,11 +3118,6 @@ function generateCustomShuffle() {
   const genre = document.getElementById('cs-genre').value;
   if (genre) {
     filtered = filtered.filter(s => s.genres && s.genres.includes(genre));
-  }
-
-  const checkedGens = Array.from(document.querySelectorAll('#cs-generations-container input:checked')).map(el => parseInt(el.value));
-  if (checkedGens.length > 0) {
-    filtered = filtered.filter(s => checkedGens.includes(s.generation));
   }
 
   for (let i = filtered.length - 1; i > 0; i--) {
